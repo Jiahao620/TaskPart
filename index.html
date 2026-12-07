@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskPart: Downstream-Oriented Part Decomposition of 3D Assets</title>
+<meta name="description" content="TaskPart decomposes a 3D asset into named, complete parts, and lets the downstream task decide what the parts are.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="TaskPart: Downstream-Oriented Part Decomposition of 3D Assets">
+<meta property="og:description" content="The downstream task decides the parts: one 3D asset, decomposed for editing, character customisation, rigging, articulation or 3D printing.">
+<meta name="theme-color" content="#0b0b0c">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jiahao620.github.io/TaskPart/">
+<meta property="og:image" content="https://jiahao620.github.io/TaskPart/img/og_preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jiahao620.github.io/TaskPart/">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1207b">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top"><span class="brand-mark"></span>TaskPart</a>
+  <nav class="nav-links">
+    <a href="#many">One asset, many splits</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#method">Method</a>
+    <a href="#apps">Applications</a>
+    <a href="#results">Results</a>
+    <a href="#cite">Cite</a>
+  </nav>
+  <a class="btn btn-sm btn-lime" href="static/TaskPart_tech_report.pdf" target="_blank" rel="noopener">Tech report</a>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-bg"><i class="blob b1"></i><i class="blob b2"></i><i class="gridlines"></i></div>
+  <div class="wrap hero-grid hero-solo">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="dot"></span>Meshy AI &middot; Technical report</div>
+      <h1><span class="grad">TaskPart</span></h1>
+      <p class="hero-sub">Downstream-Oriented Part Decomposition of 3D Assets</p>
+      <p class="hero-lead">Generated 3D assets arrive as one fused surface. Every task that uses them needs parts, and each task needs
+        its own. TaskPart lets <b>the downstream task decide the parts</b>: switch the split rules, and the same asset comes apart
+        for editing, character customisation, rigging, articulation or 3D printing, as named, complete part meshes.</p>
+      <div class="hero-cta">
+        <a class="btn btn-lime" href="static/TaskPart_tech_report.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M14 2v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tech report</a>
+        <a class="btn btn-ghost" href="#many">One asset, many splits</a>
+        <a class="btn btn-ghost" href="#gallery">Gallery</a>
+      </div>
+      <div class="hero-authors">
+        <div class="au-names">
+          <span>Jiahao Chang<sup>1,2,&Dagger;</sup></span>
+          <span>Chongjie Ye<sup>2</sup></span>
+          <span>Chuanyu Pan<sup>1,&dagger;</sup></span>
+          <span>Bowen Zhao<sup>1</sup></span>
+          <span>Hieu T. Nguyen<sup>1</sup></span>
+          <span>Yuanming Hu<sup>1</sup></span>
+          <span>Xiaoguang Han<sup>2,*</sup></span>
+        </div>
+        <div class="au-affil">
+          <span><sup>1</sup>Meshy AI</span>
+          <span><sup>2</sup>School of Science and Engineering, The Chinese University of Hong Kong, Shenzhen</span>
+        </div>
+        <div class="au-notes">
+          <span><sup>&dagger;</sup>Project leader</span>
+          <span><sup>*</sup>Corresponding author</span>
+          <span><sup>&Dagger;</sup>Work done during an internship at Meshy AI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="abstract">
+  <div class="wrap narrow">
+    <div class="kicker">Abstract</div>
+    <p class="abstract">Generated 3D assets typically arrive as a single fused surface, yet the tasks that put them to use need parts, and each task needs its own:
+      an articulated object needs its moving components, a character its body apart from clothing and props, and a printed figure pieces
+      that print separately. Existing part methods, however, are built without the downstream task in mind: what counts as a part is fixed
+      by a granularity parameter, by the training annotations or by user-supplied names, not by what the parts are for. We present <b>TaskPart</b>,
+      a part decomposition system in which the downstream task decides the parts. Each task is specified by split rules that say which parts to
+      separate and where each part ends. Given an asset, a language model plans named parts under these rules, and an image model segments them
+      in multiple rendered views under the same rules, so that the boundary of a part follows the task and not its name alone. <b>TexFuse</b>, a
+      flow model that treats part labels as a texture in a structured 3D latent space, then lifts this multi-view segmentation to a consistent
+      segmentation of the 3D surface, and <b>PartFill</b>, a coarse-to-fine cascade of part-aware flow models, generates the complete geometry of
+      every part from the labelled surface. By switching the split rules, TaskPart adapts the decomposition of the same asset to different
+      downstream tasks and delivers parts that each task can use directly. Experiments on a benchmark with human part annotations show that
+      TaskPart decomposes objects more accurately than recent part segmentation and part generation methods, and that its parts benefit a range
+      of downstream applications, including articulation, rigging, 3D printing and export.</p>
+  </div>
+</section>
+
+<section class="sec" id="many">
+  <div class="wrap">
+    <div class="kicker">The task decides the parts</div>
+    <h2>One asset, many decompositions</h2>
+    <p class="sec-lead">A rule set is a short block of plain-language instructions: which parts to separate, and where each part ends.
+      The same name then means different regions under different rules: the <em>body</em> of a character is the bare body when garments are
+      to be exchanged, and the body with its close-fitting clothes when the character is to be rigged. A free-text request can be added to
+      any rule set and takes precedence over it. Every row below is one asset; the views turn together.</p>
+    <div class="rulekey" id="rulekey"></div>
+    <div id="groups"></div>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="gallery">
+  <div class="wrap">
+    <div class="kicker">Results</div>
+    <h2>Gallery <span class="count" id="gallery-count"></span></h2>
+    <p class="sec-lead">Every card is one asset decomposed by TaskPart into complete parts; every separate piece has its own colour. Hover to see
+      the input; click to open it in 3D, pull the pieces apart, and hide any of them to look at what was generated behind it.</p>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+    <div class="more"><button class="btn btn-ghost" id="grid-more" hidden>Show more</button></div>
+  </div>
+</section>
+
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="kicker">Method</div>
+    <h2>How it works</h2>
+    <p class="sec-lead">Understanding is left to large language and image models, which express it in a plan and in painted views;
+      two flow models, TexFuse and PartFill, learn only the geometry: lifting the views to the surface and completing the parts.</p>
+    <figure class="paper-fig"><img src="img/fig_pipeline.png" width="2600" height="970" alt="Overview of TaskPart" loading="lazy">
+      <figcaption>Overview. <b>Surface labelling</b>: a language model plans named parts under the split rules of the task, an image model
+        paints them in six rendered views under the same rules, a self-check loop verifies the views against the plan, and TexFuse lifts
+        the segmentation to the surface. <b>Part completion</b>: PartFill generates the complete geometry of every part.
+        <b>Task flows</b> turn the parts into what each task consumes.</figcaption></figure>
+    <div class="steps">
+      <div class="step"><div class="step-n">01</div><h3>Plan</h3><p>The asset is oriented, and a language model sees six renders and returns
+        the part list under the active rule set: a name and a short description for every part.</p></div>
+      <div class="step"><div class="step-n">02</div><h3>Paint &amp; check</h3><p>An image model paints each planned part in its own colour in
+        the rendered views. It is given the rules as well as the plan. A self-check loop compares the views with the plan and sends feedback when they disagree.</p></div>
+      <div class="step"><div class="step-n">03</div><h3>TexFuse</h3><p>A flow model treats part labels as a texture in a structured 3D latent
+        space and lifts the painted views to one consistent labelling of the whole surface, in place of projection and per-face voting.</p></div>
+      <div class="step"><div class="step-n">04</div><h3>PartFill</h3><p>A part-voxel flow model generates the voxels of all parts in a
+        multi-slot latent that lets them overlap; a two-level part-latent cascade then generates their surfaces jointly, hidden sides included.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="apps">
+  <div class="wrap">
+    <div class="kicker">Task flows</div>
+    <h2>Parts that the task can use directly</h2>
+    <p class="sec-lead">All tasks share the same models. A task is defined by its rule set and by the flow that follows the parts.</p>
+    <div id="apps-live"></div>
+    <div class="apps" id="apps-figs"></div>
+  </div>
+</section>
+
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="kicker">Evaluation</div>
+    <h2>Compared with recent part methods</h2>
+    <figure class="paper-fig"><img src="img/fig_compare_generated.jpg" width="2400" height="682" alt="Qualitative comparison" loading="lazy">
+      <figcaption>Part decomposition on two in-the-wild assets. Columns: input, ours, CubePart, Hunyuan3D-Part (each assembled and
+        exploded), PartLLM. The comparison on the annotated benchmark is in the report.</figcaption></figure>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="cite">
+  <div class="wrap narrow">
+    <div class="kicker">Cite</div>
+    <h2>BibTeX</h2>
+    <div class="bib"><button class="btn btn-sm btn-ghost" id="bib-copy">Copy</button><pre id="bib">@techreport{taskpart2026,
+  title       = {TaskPart: Downstream-Oriented Part Decomposition of 3D Assets},
+  author      = {Chang, Jiahao and Ye, Chongjie and Pan, Chuanyu and Zhao, Bowen and
+                 Nguyen, Hieu T. and Hu, Yuanming and Han, Xiaoguang},
+  institution = {Meshy AI},
+  year        = {2026}
+}</pre></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span><span class="brand-mark"></span> TaskPart &middot; Meshy AI</span>
+    <span class="muted">Flat colours and exploded layouts are for display; colours only tell the parts apart.</span>
+  </div>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <button class="modal-x" id="modal-x" aria-label="Close">&times;</button>
+    <div class="modal-view" id="modal-view"><div class="tip" id="modal-tip" hidden></div></div>
+    <aside class="modal-side">
+      <div class="pill" id="m-pill"></div>
+      <h3 id="m-title"></h3>
+      <p class="m-rule" id="m-rule"></p>
+      <blockquote class="m-quote" id="m-quote" hidden></blockquote>
+      <div class="ctl">
+        <div class="seg" id="m-mode"><button data-mode="parts" class="on">Parts</button><button data-mode="plate" hidden>On the plate</button><button data-mode="input">Input</button></div>
+        <label class="slider"><span>Explode</span><input type="range" id="m-explode" min="0" max="100" value="0"></label>
+        <label class="slider" id="m-open-wrap" hidden><span>Open joints</span><input type="range" id="m-open" min="0" max="100" value="0"></label>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="m-rot" checked><span>Auto-rotate</span></label>
+          <button class="link" id="m-reset">Reset view</button>
+          <button class="link" id="m-all">Show all parts</button>
+        </div>
+      </div>
+      <div class="m-parts-h"><span id="m-count"></span><span class="muted">click a part to hide it</span></div>
+      <div class="plist" id="m-parts"></div>
+      <div class="m-nav"><button class="btn btn-sm btn-ghost" id="m-prev">&larr; Prev</button><button class="btn btn-sm btn-ghost" id="m-next">Next &rarr;</button></div>
+    </aside>
+  </div>
+</div>
+
+<script type="module" src="js/app.js?v=1207b"></script>
+</body>
+</html>
